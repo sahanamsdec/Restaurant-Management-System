@@ -1,0 +1,336 @@
+{
+  "info": {
+    "name": "Restaurant Operations API",
+    "description": "Run in order. Set the reservationDate variable to a future date (yyyy-MM-dd) before starting. Ids are captured into collection variables by the create requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api" },
+    { "key": "reservationDate", "value": "2026-12-20" },
+    { "key": "categoryId", "value": "" },
+    { "key": "itemId", "value": "" },
+    { "key": "tableId", "value": "" },
+    { "key": "customerId", "value": "" },
+    { "key": "reservationId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Menu categories",
+      "item": [
+        {
+          "name": "Category - create",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('201 Created', function () { pm.response.to.have.status(201); });",
+            "pm.collectionVariables.set('categoryId', pm.response.json().categoryId);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"categoryName\": \"Chaats\",\n  \"description\": \"Street-style snacks\",\n  \"active\": true\n}" },
+            "url": "{{baseUrl}}/menu-categories"
+          }
+        },
+        {
+          "name": "Category - list",
+          "request": { "method": "GET", "url": "{{baseUrl}}/menu-categories" }
+        },
+        {
+          "name": "Category - get by id",
+          "request": { "method": "GET", "url": "{{baseUrl}}/menu-categories/{{categoryId}}" }
+        },
+        {
+          "name": "Category - update",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"categoryName\": \"Chaats\",\n  \"description\": \"Street-style snacks and chaats\",\n  \"active\": true\n}" },
+            "url": "{{baseUrl}}/menu-categories/{{categoryId}}"
+          }
+        },
+        {
+          "name": "Category - blank name (rejected 400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"categoryName\": \"\",\n  \"active\": true\n}" },
+            "url": "{{baseUrl}}/menu-categories"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Menu items",
+      "item": [
+        {
+          "name": "Item - create",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('201 Created', function () { pm.response.to.have.status(201); });",
+            "pm.collectionVariables.set('itemId', pm.response.json().menuItemId);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"itemCode\": \"CH001\",\n  \"itemName\": \"Pani Puri\",\n  \"categoryId\": {{categoryId}},\n  \"price\": 80.00,\n  \"dietaryLabel\": \"VEG\",\n  \"availabilityStatus\": \"AVAILABLE\"\n}" },
+            "url": "{{baseUrl}}/menu-items"
+          }
+        },
+        {
+          "name": "Item - list by category",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/menu-items?categoryId={{categoryId}}", "host": ["{{baseUrl}}"], "path": ["menu-items"], "query": [{ "key": "categoryId", "value": "{{categoryId}}" }] } }
+        },
+        {
+          "name": "Item - search by name",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/menu-items?search=puri", "host": ["{{baseUrl}}"], "path": ["menu-items"], "query": [{ "key": "search", "value": "puri" }] } }
+        },
+        {
+          "name": "Item - update (mark unavailable)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"itemCode\": \"CH001\",\n  \"itemName\": \"Pani Puri\",\n  \"categoryId\": {{categoryId}},\n  \"price\": 90.00,\n  \"dietaryLabel\": \"VEG\",\n  \"availabilityStatus\": \"UNAVAILABLE\"\n}" },
+            "url": "{{baseUrl}}/menu-items/{{itemId}}"
+          }
+        },
+        {
+          "name": "Item - negative price (rejected 400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"itemCode\": \"CH002\",\n  \"itemName\": \"Bhel Puri\",\n  \"categoryId\": {{categoryId}},\n  \"price\": -5\n}" },
+            "url": "{{baseUrl}}/menu-items"
+          }
+        },
+        {
+          "name": "Category - delete while it has items (rejected 409)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/menu-categories/{{categoryId}}" }
+        }
+      ]
+    },
+    {
+      "name": "3. Dining tables",
+      "item": [
+        {
+          "name": "Table - create (capacity 4)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('201 Created', function () { pm.response.to.have.status(201); });",
+            "pm.collectionVariables.set('tableId', pm.response.json().tableId);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"tableNumber\": \"PM-1\",\n  \"seatingCapacity\": 4,\n  \"sectionName\": \"Patio\",\n  \"tableStatus\": \"ACTIVE\"\n}" },
+            "url": "{{baseUrl}}/dining-tables"
+          }
+        },
+        {
+          "name": "Table - list active",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/dining-tables?status=ACTIVE", "host": ["{{baseUrl}}"], "path": ["dining-tables"], "query": [{ "key": "status", "value": "ACTIVE" }] } }
+        },
+        {
+          "name": "Table - update",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"tableNumber\": \"PM-1\",\n  \"seatingCapacity\": 4,\n  \"sectionName\": \"Patio - Garden side\",\n  \"tableStatus\": \"ACTIVE\"\n}" },
+            "url": "{{baseUrl}}/dining-tables/{{tableId}}"
+          }
+        },
+        {
+          "name": "Table - capacity 0 (rejected 400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"tableNumber\": \"PM-BAD\",\n  \"seatingCapacity\": 0,\n  \"tableStatus\": \"ACTIVE\"\n}" },
+            "url": "{{baseUrl}}/dining-tables"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Customers",
+      "item": [
+        {
+          "name": "Customer - create",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('201 Created', function () { pm.response.to.have.status(201); });",
+            "pm.collectionVariables.set('customerId', pm.response.json().customerId);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"customerName\": \"Postman Tester\",\n  \"phone\": \"9000000001\",\n  \"email\": \"tester@example.com\",\n  \"notes\": \"Created from Postman\"\n}" },
+            "url": "{{baseUrl}}/customers"
+          }
+        },
+        {
+          "name": "Customer - search",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/customers?search=postman", "host": ["{{baseUrl}}"], "path": ["customers"], "query": [{ "key": "search", "value": "postman" }] } }
+        },
+        {
+          "name": "Customer - update",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"customerName\": \"Postman Tester\",\n  \"phone\": \"9000000001\",\n  \"email\": \"tester.updated@example.com\",\n  \"notes\": \"Prefers patio\"\n}" },
+            "url": "{{baseUrl}}/customers/{{customerId}}"
+          }
+        },
+        {
+          "name": "Customer - invalid phone (rejected 400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"customerName\": \"Bad Phone\",\n  \"phone\": \"12345\",\n  \"email\": \"not-an-email\"\n}" },
+            "url": "{{baseUrl}}/customers"
+          }
+        },
+        {
+          "name": "Customer - duplicate phone (rejected 409)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"customerName\": \"Duplicate\",\n  \"phone\": \"9000000001\"\n}" },
+            "url": "{{baseUrl}}/customers"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Reservations",
+      "item": [
+        {
+          "name": "Reservation - create 19:00-21:00",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('201 Created', function () { pm.response.to.have.status(201); });",
+            "var j = pm.response.json();",
+            "pm.test('status is BOOKED', function () { pm.expect(j.status).to.eql('BOOKED'); });",
+            "pm.collectionVariables.set('reservationId', j.reservationId);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"customerId\": {{customerId}},\n  \"tableId\": {{tableId}},\n  \"reservationDate\": \"{{reservationDate}}\",\n  \"startTime\": \"19:00\",\n  \"endTime\": \"21:00\",\n  \"guestCount\": 4,\n  \"specialRequest\": \"Window side if possible\"\n}" },
+            "url": "{{baseUrl}}/reservations"
+          }
+        },
+        {
+          "name": "Reservation - overlapping slot (rejected 409)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('409 Conflict', function () { pm.response.to.have.status(409); });"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"customerId\": {{customerId}},\n  \"tableId\": {{tableId}},\n  \"reservationDate\": \"{{reservationDate}}\",\n  \"startTime\": \"20:00\",\n  \"endTime\": \"22:00\",\n  \"guestCount\": 2\n}" },
+            "url": "{{baseUrl}}/reservations"
+          }
+        },
+        {
+          "name": "Reservation - guests over capacity (rejected 400)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('400 Bad Request', function () { pm.response.to.have.status(400); });"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"customerId\": {{customerId}},\n  \"tableId\": {{tableId}},\n  \"reservationDate\": \"{{reservationDate}}\",\n  \"startTime\": \"12:00\",\n  \"endTime\": \"13:30\",\n  \"guestCount\": 6\n}" },
+            "url": "{{baseUrl}}/reservations"
+          }
+        },
+        {
+          "name": "Reservation - end before start (rejected 400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"customerId\": {{customerId}},\n  \"tableId\": {{tableId}},\n  \"reservationDate\": \"{{reservationDate}}\",\n  \"startTime\": \"15:00\",\n  \"endTime\": \"14:00\",\n  \"guestCount\": 2\n}" },
+            "url": "{{baseUrl}}/reservations"
+          }
+        },
+        {
+          "name": "Reservation - missing fields (rejected 400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"guestCount\": 2\n}" },
+            "url": "{{baseUrl}}/reservations"
+          }
+        },
+        {
+          "name": "Availability - table is busy 19:00-21:00",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/reservations/availability?date={{reservationDate}}&startTime=19:00&endTime=21:00&guests=4", "host": ["{{baseUrl}}"], "path": ["reservations", "availability"], "query": [{ "key": "date", "value": "{{reservationDate}}" }, { "key": "startTime", "value": "19:00" }, { "key": "endTime", "value": "21:00" }, { "key": "guests", "value": "4" }] } }
+        },
+        {
+          "name": "Reservations - list for the date",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/reservations?date={{reservationDate}}", "host": ["{{baseUrl}}"], "path": ["reservations"], "query": [{ "key": "date", "value": "{{reservationDate}}" }] } }
+        },
+        {
+          "name": "Reservation - get by id",
+          "request": { "method": "GET", "url": "{{baseUrl}}/reservations/{{reservationId}}" }
+        },
+        {
+          "name": "Reservation - update guest count",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"customerId\": {{customerId}},\n  \"tableId\": {{tableId}},\n  \"reservationDate\": \"{{reservationDate}}\",\n  \"startTime\": \"19:00\",\n  \"endTime\": \"21:00\",\n  \"guestCount\": 3,\n  \"specialRequest\": \"Window side if possible\"\n}" },
+            "url": "{{baseUrl}}/reservations/{{reservationId}}"
+          }
+        },
+        {
+          "name": "Reservation - check in",
+          "request": { "method": "PUT", "url": "{{baseUrl}}/reservations/{{reservationId}}/check-in" }
+        },
+        {
+          "name": "Reservation - cancel",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('200 OK', function () { pm.response.to.have.status(200); });",
+            "pm.test('status is CANCELLED', function () { pm.expect(pm.response.json().status).to.eql('CANCELLED'); });"
+          ] } }],
+          "request": { "method": "PUT", "url": "{{baseUrl}}/reservations/{{reservationId}}/cancel" }
+        },
+        {
+          "name": "Availability - table free again after cancel",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/reservations/availability?date={{reservationDate}}&startTime=19:00&endTime=21:00&guests=4", "host": ["{{baseUrl}}"], "path": ["reservations", "availability"], "query": [{ "key": "date", "value": "{{reservationDate}}" }, { "key": "startTime", "value": "19:00" }, { "key": "endTime", "value": "21:00" }, { "key": "guests", "value": "4" }] } }
+        },
+        {
+          "name": "Reservation - edit after cancel (rejected 409)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"customerId\": {{customerId}},\n  \"tableId\": {{tableId}},\n  \"reservationDate\": \"{{reservationDate}}\",\n  \"startTime\": \"19:00\",\n  \"endTime\": \"21:00\",\n  \"guestCount\": 2\n}" },
+            "url": "{{baseUrl}}/reservations/{{reservationId}}"
+          }
+        },
+        {
+          "name": "Dashboard - summary",
+          "request": { "method": "GET", "url": "{{baseUrl}}/dashboard/summary" }
+        }
+      ]
+    },
+    {
+      "name": "6. Cleanup (delete)",
+      "item": [
+        {
+          "name": "Reservation - delete (cancelled one)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/reservations/{{reservationId}}" }
+        },
+        {
+          "name": "Item - delete",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/menu-items/{{itemId}}" }
+        },
+        {
+          "name": "Category - delete (now empty)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/menu-categories/{{categoryId}}" }
+        },
+        {
+          "name": "Table - delete",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/dining-tables/{{tableId}}" }
+        },
+        {
+          "name": "Customer - delete",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/customers/{{customerId}}" }
+        }
+      ]
+    }
+  ]
+}
