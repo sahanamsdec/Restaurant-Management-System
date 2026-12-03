@@ -163,4 +163,8 @@ Spring Boot Backend
 
 ## Author
 
-Developed as a Restaurant Management System project- by Sahana MS, Syeda Hajira, Angel Gupta, Smirti Mishra
+Developed as a Restaurant Management System project- by
+Sahana MS
+Syeda Hajira Jameel
+Angel Gupta
+Smirti Mishra
