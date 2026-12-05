@@ -57,6 +57,7 @@ type Section = 'dashboard' | 'reservations' | 'customers' | 'tables' | 'categori
 
       @if (section === 'reservations') {
         <button (click)="openReservation()">Add reservation</button>
+        <button (click)="exportReservations()">Export Reservations</button>
         @if (showReservationForm) {
           <form class="edit-form" (ngSubmit)="saveReservation()">
             <label>Customer<select required name="customerId" [(ngModel)]="reservationForm.customerId"><option [ngValue]="0">Select customer</option>@for (c of customers; track c.customerId) { <option [ngValue]="c.customerId">{{ c.customerName }} ({{ c.phone }})</option> }</select></label>
@@ -220,6 +221,56 @@ export class AppComponent implements OnInit {
     this.api.get<MenuCategory[]>('menu-categories').subscribe({ next: x => this.categories = x ?? [], error: e => this.setError(e) });
     this.api.get<MenuItem[]>('menu-items').subscribe({ next: x => { this.menuItems = x ?? []; this.loading = false; }, error: e => { this.loading = false; this.setError(e); } });
   }
+
+  exportReservations(): void {
+  if (this.reservations.length === 0) {
+    alert('No reservations to export!');
+    return;
+  }
+
+  const headers = [
+    'Reservation Code',
+    'Customer',
+    'Table',
+    'Date',
+    'Start Time',
+    'End Time',
+    'Guests',
+    'Status'
+  ];
+
+  const rows = this.reservations.map(r => [
+    r.reservationCode,
+    r.customer.customerName,
+    r.diningTable.tableNumber,
+    r.reservationDate,
+    r.startTime,
+    r.endTime,
+    r.guestCount,
+    r.status
+  ]);
+
+  const csv = [headers, ...rows]
+    .map(row =>
+      row.map(value =>
+        `"${String(value ?? '').replace(/"/g, '""')}"`
+      ).join(',')
+    )
+    .join('\n');
+
+  const blob = new Blob(['\uFEFF' + csv], {
+    type: 'text/csv;charset=utf-8;'
+  });
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+
+  link.href = url;
+  link.download = 'reservations.csv';
+  link.click();
+
+  URL.revokeObjectURL(url);
+}
 
   openReservation(): void { this.closeForms(); this.editingReservationId = null; this.reservationForm = this.emptyReservationForm(); this.showReservationForm = true; }
   editReservation(r: Reservation): void { this.closeForms(); this.editingReservationId = r.reservationId; this.reservationForm = { customerId: r.customer.customerId, tableId: r.diningTable.tableId, reservationDate: r.reservationDate, startTime: r.startTime.slice(0, 5), endTime: r.endTime.slice(0, 5), guestCount: r.guestCount, specialRequest: r.specialRequest ?? '' }; this.showReservationForm = true; }
